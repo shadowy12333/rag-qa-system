@@ -1,0 +1,8 @@
+.env
+.venv/
+__pycache__/
+*.pyc
+.idea/
+
+# 练习草稿
+*默写*.py
