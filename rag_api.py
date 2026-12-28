@@ -8,7 +8,7 @@ RAG 接 FastAPI：返回答案 + 引用来源（可追溯性）。
 from fastapi import FastAPI
 # 复用 rag.py 里已经写好的函数：切好的文档块、检索函数、DeepSeek 客户端
 # import 时会打印 rag.py 的切分信息，正常现象
-from rag import client, chunks, retrieve
+from rag import client, chunks, retrieve, retrieve_embedding
 
 app = FastAPI(title="制度问答 RAG 服务")
 
@@ -16,7 +16,7 @@ app = FastAPI(title="制度问答 RAG 服务")
 @app.post("/ask")
 def ask(question: str):
     # 1. 检索：找出和问题最相关的 2 块
-    relevant = retrieve(question, chunks, top_k=2)
+    relevant = retrieve_embedding(question, chunks, top_k=2)
 
     # 2. 拼 context：把选中的块拼成文本
     context = "\n".join([f"- {chunk}" for chunk, score in relevant])

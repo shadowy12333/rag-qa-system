@@ -15,6 +15,8 @@ from dotenv import load_dotenv
 from openai import OpenAI
 from sklearn.feature_extraction.text import TfidfVectorizer
 from sklearn.metrics.pairwise import cosine_similarity
+from sentence_transformers import SentenceTransformer
+embed_model = SentenceTransformer("paraphrase-multilingual-MiniLM-L12-v2")
 
 load_dotenv()
 client = OpenAI(
@@ -61,9 +63,15 @@ def retrieve(question, chunks, top_k=2):
     top_indices = np.argsort(similarities)[-top_k:][::-1]
     return [(chunks[i], similarities[i]) for i in top_indices]
 
+def retrieve_embedding(question, chunks, top_k=2):
+    corpus = [question] + chunks
+    vectors = embed_model.encode(corpus)       # 填：用 embed_model 把 corpus 变成向量
+    similarities = cosine_similarity(vectors[0:1], vectors[1:])[0]
+    top_indices = np.argsort(similarities)[-top_k:][::-1]
+    return [(chunks[i], similarities[i]) for i in top_indices]
 # ---------- 4. 拼 prompt：把检索到的内容 + 问题发给 AI ----------
 def ask_with_context(question):
-    relevant = retrieve(question, chunks)
+    relevant = retrieve_embedding(question, chunks)
     context = "\n".join([f"- {chunk}" for chunk, score in relevant])
     print(f"\n[检索] 相关度最高的 {len(relevant)} 块：")
     for chunk, score in relevant:
@@ -88,9 +96,12 @@ def ask_with_context(question):
 
 # ---------- 5. 命令行交互 ----------
 if __name__ == "__main__":
+
     print("\nRAG 问答已启动，输入 exit 退出。可以问：年假有几天？迟到怎么扣？加班费多少？")
     while True:
         q = input("\n你: ").strip()
+        print("TF-IDF:", retrieve(q, chunks))
+        print("Embedding:", retrieve_embedding(q, chunks))
         if q.lower() == "exit":
             break
         if not q:
